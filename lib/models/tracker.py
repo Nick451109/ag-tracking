@@ -35,7 +35,17 @@ def byte_track(cfg, datasets):
         out_file = cfg['outdir'] + 'trackers/bytetrack/' + dataset.imgdir.split('/')[-3] + '.txt'
         file = open(out_file, 'w')
         for i, path in tqdm.tqdm(enumerate(dataset.files), desc='Tracking'):
-            results = model.track(source=path, tracker="config/apples_bytetrack.yaml", verbose=False, persist=True)
+            #results = model.track(source=path, tracker="config/apples_bytetrack.yaml", verbose=False, persist=True)
+            results = model.track(
+            source=path,
+            tracker="config/apples_bytetrack.yaml",
+            verbose=False,
+            persist=True,
+            conf=0.25,
+            iou=0.7,
+            imgsz=1280,
+            max_det=1000
+            )
             if results[0].boxes.id is None: continue
             boxes = results[0].boxes.xywh.cpu()
             track_ids = results[0].boxes.id.int().cpu().tolist()

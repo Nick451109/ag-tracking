@@ -10,6 +10,9 @@ train_set = [seti for i, seti in enumerate(sets) if i in range(6)]
 test_set = [seti for i, seti in enumerate(sets) if i in range(6, 12)]
 sets = test_set # [seti for i, seti in enumerate(sets) if i in range(12)]
 
+#sets = ['0006']
+
+
 ## General configs
 task = 'track'   # 'play' 'det' 'slam' 'track'
 mode = 'eval' # 'train' 'eval' 'predict'
@@ -19,7 +22,7 @@ tracker = 'bytetrack' # 'clean' 'orig' 'ag'  'agt' 'bytetrack'
 device = 0 #  'cpu' cuda:int
 
 ## Det Train YOLO Configs
-yolo_maker = "output/AppleMOTS/COCO/detect/train4/weights/best.pt" # "yolov8n.pt"
+yolo_maker = "./output/AppleMOTS/COCO/detect/train/weights/best.pt" #"yolov8n.pt"  
 yolo_data = "config/apples_coco.yaml"
 
 ## Det Train FasterRCNN Configs

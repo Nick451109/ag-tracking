@@ -100,7 +100,8 @@ def track_eval(cfg, benchmark):
     params = {
         "GT_FOLDER": cfg['datadir'],
         "GT_LOC_FORMAT": "{gt_folder}/{seq}/gt/gt.txt",
-        "SEQMAP_FOLDER": ["data/seqmaps"],
+        #"SEQMAP_FOLDER": ["data/seqmaps"],
+        "SEQMAP_FOLDER": "data/seqmaps",
         "SEQMAP_FILE": None,
         "SEQ_INFO": None,
         "TRACKERS_FOLDER": cfg['outdir'] + 'trackers', 

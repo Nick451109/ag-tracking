@@ -1,0 +1,5 @@
+Mi prueba ByteTrack (prueba actual):
+MOTA 23.88 | HOTA 35.42 | DetA 26.65 | AssA 47.48 | IDF1 41.53 | IDR 30.49 | IDP 65.15
+
+Medeiros ByteTrack (en el paper):
+MOTA 32.99 | HOTA 38.21 | DetA 28.86 | AssA 50.96 | IDF1 45.21 | IDR 31.49 | IDP 80.12
