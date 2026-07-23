@@ -1,4 +1,7 @@
 data/
+data(old)/
+cacao_models/
+cacao_sequences/
 venv/
 output/
 TrackEval/
