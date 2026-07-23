@@ -7,6 +7,7 @@ from torch.utils.data import DataLoader
 from lib.utils.render_utils import play
 from lib.utils.track_eval import track_eval
 from lib.models.tracker import byte_track, track, slam
+from lib.models.oracle_iou_tracker import oracle_iou_track
 from lib.trainers.frcnn_trainer import FrcnnTrainer
 from lib.trainers.yolo_trainer import UltraTrainer
 from lib.datasets.ag_mot import AgMOT, MergedAgMOT
@@ -123,16 +124,26 @@ if __name__ == "__main__":
     datasets = []
     dataloaders = []
 
-    for i, seti in enumerate(cfg["sets"]):
-        datasets.append(AgMOT(cfg, seti, train=train))
-        dataloaders.append(
-            DataLoader(
-                datasets[i],
-                batch_size=batch,
-                shuffle=shuffle,
-                num_workers=cfg["num_workers"]
+    skip_dataset_loading = (
+        cfg["task"] == "track"
+        and cfg["mode"] == "predict"
+        and cfg["tracker"] == "oracle_iou"
+    )
+
+    if skip_dataset_loading:
+        print("Skipping dataset loading for oracle_iou tracker.")
+
+    else:
+        for i, seti in enumerate(cfg["sets"]):
+            datasets.append(AgMOT(cfg, seti, train=train))
+            dataloaders.append(
+                DataLoader(
+                    datasets[i],
+                    batch_size=batch,
+                    shuffle=shuffle,
+                    num_workers=cfg["num_workers"]
+                )
             )
-        )
 
     # =========================
     # PLAY MODE
@@ -200,7 +211,20 @@ if __name__ == "__main__":
             track_eval(cfg, benchmark)
 
         elif cfg["mode"] == "predict":
-            if cfg["tracker"] == "bytetrack":
+
+            # ---------------------------------
+            # ORACLE IOU TRACKER
+            # ---------------------------------
+            # Usa gt/gt.txt como detecciones perfectas,
+            # pero ignora los IDs reales del GT.
+            if cfg["tracker"] == "oracle_iou":
+                os.makedirs(cfg["outdir"] + "trackers/" + cfg["tracker"], exist_ok=True)
+                oracle_iou_track(cfg, cfg["sets"])
+
+            # ---------------------------------
+            # BYTETRACK
+            # ---------------------------------
+            elif cfg["tracker"] == "bytetrack":
                 if "lettuce" in dataset_name:
                     raise ValueError("ByteTrack tracker is not yet available for LettuceMOT")
 
@@ -208,6 +232,9 @@ if __name__ == "__main__":
                 os.makedirs(cfg["outdir"] + "trackers/" + cfg["tracker"], exist_ok=True)
                 byte_track(cfg, datasets)
 
+            # ---------------------------------
+            # TRACKTOR / AG / AGT
+            # ---------------------------------
             else:
                 for dataloader, name in zip(dataloaders, cfg["sets"]):
                     print("\n" * 2 + "dataset:", name)

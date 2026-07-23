@@ -22,16 +22,7 @@ val_set = [
 ]
 
 test_set = [
-    'seq001',
-    'seq002',
-    'seq003',
-    'seq004',
-    'seq005',
-    'seq006',
     'seq007',
-    'seq008',
-    'seq009',
-    'seq010',
 ]
 
 # Para correr predict/eval sobre tu única secuencia
@@ -42,14 +33,16 @@ sets = test_set
 # =========================
 
 task = 'track'   # 'play' 'det' 'slam' 'track'
-mode = 'eval' # 'train' 'eval' 'predict'
+mode = 'predict' # 'train' 'eval' 'predict'
 
 # El repo usa a veces "detector" y a veces el typo "dectector".
 # Por eso dejamos ambas variables.
-detector = 'frcnn' #'yolov8'
+detector = 'oracle' #'yolov8' #'frcnn'
 dectector = detector
 
-tracker = 'agt' #'bytetrack'
+tracker = 'oracle_iou' #'bytetrack' #'agt'
+oracle_iou_thresh = 0.30
+oracle_max_age = 2
 
 device = 0
 
@@ -140,6 +133,9 @@ cfg = {
 
     'tracker': tracker,
     'device': device,
+
+    'oracle_iou_thresh': oracle_iou_thresh,
+    'oracle_max_age': oracle_max_age,
 
     'yolo_maker': yolo_maker,
     'yolo_data': yolo_data,
