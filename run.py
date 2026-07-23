@@ -1,9 +1,10 @@
 import os
-import tqdm
 import argparse
-from ultralytics import YOLO
-from lib.utils.render_utils import play
+import copy
+
 from torch.utils.data import DataLoader
+
+from lib.utils.render_utils import play
 from lib.utils.track_eval import track_eval
 from lib.models.tracker import byte_track, track, slam
 from lib.trainers.frcnn_trainer import FrcnnTrainer
@@ -12,73 +13,212 @@ from lib.datasets.ag_mot import AgMOT, MergedAgMOT
 
 from config.lettuce_config import cfg as cfg_lettuce
 from config.apples_config import cfg as cfg_apples
+from config.cacao_config import cfg as cfg_cacao
 
-if __name__ == '__main__':
-    # Parse dataset argument
+
+def add_mot_suffix(cfg):
+    """
+    Convierte:
+        data/CacaoMOT/
+        output/CacaoMOT/
+
+    en:
+        data/CacaoMOT/MOT/
+        output/CacaoMOT/MOT/
+    """
+
+    for key in ["datadir", "outdir"]:
+        path = cfg[key].rstrip("/")
+
+        if not path.endswith("/MOT"):
+            path = path + "/MOT"
+
+        cfg[key] = path + "/"
+
+    return cfg
+
+
+def get_detector_name(cfg):
+    """
+    Some configs in this repo use 'dectector' instead of 'detector'.
+    This keeps compatibility with both spellings.
+    """
+    if "detector" in cfg:
+        return cfg["detector"]
+
+    if "dectector" in cfg:
+        return cfg["dectector"]
+
+    raise KeyError("Config must contain either 'detector' or 'dectector'.")
+
+
+if __name__ == "__main__":
+    # =========================
+    # PARSE DATASET ARGUMENT
+    # =========================
+
     parser = argparse.ArgumentParser()
-    parser.add_argument('-d', '--dataset', type=str, default='AppleMOTS', help='Dataset to use')
+    parser.add_argument(
+        "-d",
+        "--dataset",
+        type=str,
+        default="AppleMOTS",
+        help="Dataset to use: AppleMOTS, LettuceMOT, CacaoMOT"
+    )
     args = parser.parse_args()
-    benchmark = "AppleMOT"
-    if 'lettuce' in args.dataset.lower(): 
-        cfg = cfg_lettuce
-        benchmark = "LettuceMOT"
-    if 'apple' in args.dataset.lower(): 
-        cfg = cfg_apples
-        cfg['datadir'] += 'MOT/'
-        cfg['outdir'] += 'MOT/'
-    print("Collection:", benchmark)
- 
-    # Set configurations
-    batch = 1 if cfg['task'] in ['play', 'track', 'slam'] else cfg['batch_size']
-    shuffle = False if cfg['task'] in ['play', 'track', 'slam'] else True
-    train = cfg['task'] == 'det' and cfg['mode'] == 'train'
 
-    # Load sequences as datasets (From MOT Challenge format to AgMOT)
-    print('| task:', cfg['task'], '| mode:', cfg['mode'], "| datasets:", cfg['sets'], "|")
-    # Safeguard to continue. Needed to avoid accidental execution of the code and data re-write
+    dataset_name = args.dataset.lower()
+
+    # =========================
+    # SELECT CONFIGURATION
+    # =========================
+
+    if "lettuce" in dataset_name:
+        cfg = copy.deepcopy(cfg_lettuce)
+        benchmark = "LettuceMOT"
+        cfg = add_mot_suffix(cfg)
+
+    elif "apple" in dataset_name:
+        cfg = copy.deepcopy(cfg_apples)
+        benchmark = "AppleMOT"
+        cfg = add_mot_suffix(cfg)
+
+    elif "cacao" in dataset_name or "cocoa" in dataset_name:
+        cfg = copy.deepcopy(cfg_cacao)
+        benchmark = "CacaoMOT"
+        cfg = add_mot_suffix(cfg)
+
+    else:
+        raise ValueError(
+            f"Unknown dataset: {args.dataset}. "
+            "Use AppleMOTS, LettuceMOT, CacaoMOT, or CocoaMOT."
+        )
+
+    print("Collection:", benchmark)
+
+    # =========================
+    # SET CONFIGURATIONS
+    # =========================
+
+    batch = 1 if cfg["task"] in ["play", "track", "slam"] else cfg["batch_size"]
+    shuffle = False if cfg["task"] in ["play", "track", "slam"] else True
+    train = cfg["task"] == "det" and cfg["mode"] == "train"
+
+    print(
+        "| task:", cfg["task"],
+        "| mode:", cfg["mode"],
+        "| datasets:", cfg["sets"],
+        "|"
+    )
+
+    # Safeguard to avoid accidental execution and data overwrite
     inp = input("continue? (y/N): ")
-    if inp.lower() != 'y': exit()
-    # Collect datasets and dataloaders
-    datasets, dataloaders = [], []
-    for i, seti in enumerate(cfg['sets']):
+    if inp.lower() != "y":
+        exit()
+
+    # =========================
+    # LOAD DATASETS
+    # =========================
+
+    datasets = []
+    dataloaders = []
+
+    for i, seti in enumerate(cfg["sets"]):
         datasets.append(AgMOT(cfg, seti, train=train))
-        dataloaders.append(DataLoader(datasets[i], batch_size=batch, shuffle=shuffle, num_workers=cfg['num_workers']))
-    #
-    if cfg['task'] == 'play':
-        for dataloader, name in zip(dataloaders, cfg['sets']):
-            print('\n' * 2 + 'dataset:', name)
+        dataloaders.append(
+            DataLoader(
+                datasets[i],
+                batch_size=batch,
+                shuffle=shuffle,
+                num_workers=cfg["num_workers"]
+            )
+        )
+
+    # =========================
+    # PLAY MODE
+    # =========================
+
+    if cfg["task"] == "play":
+        for dataloader, name in zip(dataloaders, cfg["sets"]):
+            print("\n" * 2 + "dataset:", name)
             play(cfg, dataloader, name)
-    # 
-    if cfg['task'] == 'det':
-        if cfg['detector'] == 'yolov8' and 'apple' in args.dataset.lower(): 
-            cfg['datadir'] = cfg['datadir'].replace('/MOT/', '/COCO/')
-            cfg['outdir'] = cfg['outdir'].replace('/MOT/', '/COCO/')
+
+    # =========================
+    # DETECTION MODE
+    # =========================
+
+    elif cfg["task"] == "det":
+        detector_name = get_detector_name(cfg)
+
+        # For YOLO training/eval/predict, switch from MOT structure to COCO structure
+        if detector_name == "yolov8":
+            cfg["datadir"] = cfg["datadir"].replace("/MOT/", "/COCO/")
+            cfg["outdir"] = cfg["outdir"].replace("/MOT/", "/COCO/")
+
         merged = MergedAgMOT(datasets)
-        if cfg['detector'] == 'frcnn': trainer = FrcnnTrainer(cfg, merged)
-        elif cfg['detector'] == 'yolov8': trainer = UltraTrainer(cfg)
-        else: raise ValueError('Invalid detector')
-        if cfg['mode'] == 'train': trainer.train()
-        if cfg['mode'] == 'eval': trainer.eval() 
-        if cfg['mode'] == 'predict': trainer.predict()
-    #
-    if cfg['task'] == 'slam':
-        for dataloader, name in zip(dataloaders, cfg['sets']):
-            print('\n' * 2 + 'dataset:', name)
-            os.makedirs(cfg['outdir'] + 'slam', exist_ok=True)
-            slam(cfg, dataloader, name)
-    #
-    if cfg['task'] == 'track':
-        if cfg['mode'] == 'eval':
-            track_eval(cfg, benchmark)
-        elif cfg['mode'] == 'predict':   
-            if cfg['tracker'] == 'bytetrack' and 'lettuce' in args.dataset.lower(): 
-                raise ValueError('ByteTrack tracker is not yet available for LettuceMOT')
-            if cfg['tracker'] == 'bytetrack' and 'apple' in args.dataset.lower(): 
-                byte_track(cfg, datasets)
-            else:
-                for dataloader, name in zip(dataloaders, cfg['sets']):
-                    print('\n' * 2 + 'dataset:', name)
-                    os.makedirs(cfg['outdir'] + 'trackers/' + cfg['tracker'], exist_ok=True)
-                    track(cfg, dataloader, name)
+
+        if detector_name == "frcnn":
+            trainer = FrcnnTrainer(cfg, merged)
+
+        elif detector_name == "yolov8":
+            trainer = UltraTrainer(cfg)
+
         else:
-            raise ValueError('Invalid mode: ' + cfg['mode']+ 'for task: track. Use eval or predict. Training is not yet available.')
+            raise ValueError(f"Invalid detector: {detector_name}")
+
+        if cfg["mode"] == "train":
+            trainer.train()
+
+        elif cfg["mode"] == "eval":
+            trainer.eval()
+
+        elif cfg["mode"] == "predict":
+            trainer.predict()
+
+        else:
+            raise ValueError(
+                "Invalid mode: " + cfg["mode"] +
+                " for task: det. Use train, eval or predict."
+            )
+
+    # =========================
+    # SLAM MODE
+    # =========================
+
+    elif cfg["task"] == "slam":
+        for dataloader, name in zip(dataloaders, cfg["sets"]):
+            print("\n" * 2 + "dataset:", name)
+            os.makedirs(cfg["outdir"] + "slam", exist_ok=True)
+            slam(cfg, dataloader, name)
+
+    # =========================
+    # TRACKING MODE
+    # =========================
+
+    elif cfg["task"] == "track":
+        if cfg["mode"] == "eval":
+            track_eval(cfg, benchmark)
+
+        elif cfg["mode"] == "predict":
+            if cfg["tracker"] == "bytetrack":
+                if "lettuce" in dataset_name:
+                    raise ValueError("ByteTrack tracker is not yet available for LettuceMOT")
+
+                # ByteTrack available for AppleMOT and CacaoMOT
+                os.makedirs(cfg["outdir"] + "trackers/" + cfg["tracker"], exist_ok=True)
+                byte_track(cfg, datasets)
+
+            else:
+                for dataloader, name in zip(dataloaders, cfg["sets"]):
+                    print("\n" * 2 + "dataset:", name)
+                    os.makedirs(cfg["outdir"] + "trackers/" + cfg["tracker"], exist_ok=True)
+                    track(cfg, dataloader, name)
+
+        else:
+            raise ValueError(
+                "Invalid mode: " + cfg["mode"] +
+                " for task: track. Use eval or predict. Training is not yet available."
+            )
+
+    else:
+        raise ValueError(f"Invalid task: {cfg['task']}")

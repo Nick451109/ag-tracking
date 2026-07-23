@@ -5,9 +5,9 @@ from lib.utils.data_utils import create_mot_n_coco_for_sequence
 
 if __name__ == '__main__':
     # Data directories
-    data_dir = 'data/AppleMOTS'
-    mot_save_dir = 'data/AppleMOTS/MOT'
-    coco_save_dir = 'data/AppleMOTS/COCO'
+    data_dir = 'data(old)/AppleMOTS'
+    mot_save_dir = 'data(old)/AppleMOTS/MOT'
+    coco_save_dir = 'data(old)/AppleMOTS/COCO'
     # Get sequences
     seqs_train = os.listdir(data_dir + '/train/images')
     seqs_test = os.listdir(data_dir + '/testing/images')

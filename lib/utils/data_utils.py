@@ -4,18 +4,32 @@ from PIL import Image
 
 
 def get_mot_gt(file):
-    file = open(file, 'r')
-    lines = list(file.readlines())
+    with open(file, 'r') as f:
+        lines = list(f.readlines())
+
     linesint = []
-    for line in lines:
-        fields = line[:-1].split(',')
-        frame = int(fields[0])
-        id = int(fields[1])
-        x = int(fields[2])
-        y = int(fields[3])
-        w = int(fields[4])
-        h = int(fields[5])
+
+    for line_number, line in enumerate(lines, start=1):
+        line = line.strip()
+
+        if not line:
+            continue
+
+        fields = line.split(',')
+
+        if len(fields) < 6:
+            raise ValueError(f"Línea {line_number} inválida en {file}: {line}")
+
+        frame = int(float(fields[0]))
+        id = int(float(fields[1]))
+
+        x = int(round(float(fields[2])))
+        y = int(round(float(fields[3])))
+        w = int(round(float(fields[4])))
+        h = int(round(float(fields[5])))
+
         linesint.append([frame, id, x, y, x + w, y + h])
+
     return linesint
 
 ## For convertion from AppleMOTS to MOTChallenge and Ultralytics-COCO format

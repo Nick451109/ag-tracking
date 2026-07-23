@@ -3,3 +3,50 @@ MOTA 23.88 | HOTA 35.42 | DetA 26.65 | AssA 47.48 | IDF1 41.53 | IDR 30.49 | IDP
 
 Medeiros ByteTrack (en el paper):
 MOTA 32.99 | HOTA 38.21 | DetA 28.86 | AssA 50.96 | IDF1 45.21 | IDR 31.49 | IDP 80.12
+
+
+--------------------
+
+
+CLEAR Config:
+METRICS              : ['HOTA', 'CLEAR', 'Identity'] 
+THRESHOLD            : 0.5                           
+PRINT_CONFIG         : True                          
+
+Identity Config:
+METRICS              : ['HOTA', 'CLEAR', 'Identity'] 
+THRESHOLD            : 0.5                           
+PRINT_CONFIG         : True                          
+
+Evaluating 2 tracker(s) on 1 sequence(s) for 1 class(es) on MotChallenge2DBox dataset using the following metrics: HOTA, CLEAR, Identity, Count
+
+
+Evaluating bytetrack
+
+
+All sequences for bytetrack finished in 0.45 seconds
+
+Evaluating agt
+
+
+All sequences for agt finished in 0.45 seconds
+
+
+Sequence      Tracker    MOTA    HOTA    DetA    AssA    AssRe    AssPr    IDF1    IDR    IDP
+------------  ---------  ------  ------  ------  ------  -------  -------  ------  -----  -----
+seq008        agt        24.92   21.39   37.83   12.63   24.25    20.22    25.25   22.91  28.11
+              bytetrack  42.41   35.90   38.52   33.59   34.59    87.70    37.00   27.49  56.53
+-----         -----      -----   -----   -----   -----   -----    -----    -----   -----  -----
+COMBINED_SEQ  agt        24.92   21.39   37.83   12.63   24.25    20.22    25.25   22.91  28.11
+              bytetrack  42.41   35.90   38.52   33.59   34.59    87.70    37.00   27.49  56.53
+
+
+
+Tracker    Sequences     MOTA    HOTA    DetA    AssA    AssRe    AssPr    IDF1    IDR    IDP
+---------  ------------  ------  ------  ------  ------  -------  -------  ------  -----  -----
+agt        seq008        24.92   21.39   37.83   12.63   24.25    20.22    25.25   22.91  28.11
+           COMBINED_SEQ  24.92   21.39   37.83   12.63   24.25    20.22    25.25   22.91  28.11
+-----      -----         -----   -----   -----   -----   -----    -----    -----   -----  -----
+bytetrack  seq008        42.41   35.90   38.52   33.59   34.59    87.70    37.00   27.49  56.53
+           COMBINED_SEQ  42.41   35.90   38.52   33.59   34.59    87.70    37.00   27.49  56.53
+
